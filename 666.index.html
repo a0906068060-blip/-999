@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>臺灣遊蕩犬分析｜國家級數據報告</title>
+    <!-- Bootstrap 5 Grid System (僅取排版網格) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Google Fonts: 引入思源宋體(權威感)與思源黑體(現代感) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@400;600;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #F9F9F7; /* 美術館紙白 */
+            --text-dark: #111211; /* 極致黑 */
+            --text-gray: #717171; /* 高級灰 */
+            --accent-red: #C8102E; /* 策展級警示紅 */
+            --border-color: #D3D3D3;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Noto Sans TC', sans-serif;
+            color: var(--text-dark);
+            line-height: 1.8;
+            padding: 5vw 0;
+            overflow-x: hidden;
+        }
+
+        /* 國家級字體排版 */
+        h1 {
+            font-family: 'Noto Serif TC', serif;
+            font-size: clamp(3rem, 5vw, 6rem);
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            font-family: 'Noto Sans TC', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 500;
+            letter-spacing: 0.2em;
+            color: var(--text-gray);
+            text-transform: uppercase;
+            border-top: 1px solid var(--text-dark);
+            padding-top: 1rem;
+            margin-top: 2rem;
+            display: inline-block;
+        }
+
+        h2.section-title {
+            font-family: 'Noto Serif TC', serif;
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        h2.section-title::before {
+            content: "";
+            display: block;
+            width: 40px;
+            height: 2px;
+            background-color: var(--accent-red);
+        }
+
+        .author-tag {
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            color: var(--text-dark);
+            margin-bottom: 4rem;
+        }
+
+        .author-tag span {
+            color: var(--accent-red);
+        }
+
+        /* 極簡資料卡片 */
+        .data-card {
+            border-left: 1px solid var(--border-color);
+            padding-left: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .data-value {
+            font-family: 'Noto Serif TC', serif;
+            font-size: 3.5rem;
+            font-weight: 600;
+            line-height: 1;
+            margin-bottom: 0.5rem;
+        }
+        .data-value.highlight { color: var(--accent-red); }
+        .data-label {
+            font-size: 0.85rem;
+            color: var(--text-gray);
+            letter-spacing: 0.05em;
+        }
+
+        /* 前言排版 */
+        .intro-text {
+            font-size: 1.2rem;
+            font-weight: 300;
+            max-width: 800px;
+            margin-bottom: 5rem;
+            color: #333;
+        }
+
+        /* 互動區塊 */
+        #map, .chart-container {
+            height: 600px;
+            width: 100%;
+            background: #EAEAE6;
+            filter: grayscale(100%) contrast(1.1); /* 地圖抽色，營造高級感 */
+            transition: filter 0.5s ease;
+        }
+        
+        #map:hover {
+            filter: grayscale(60%) contrast(1.1);
+        }
+
+        .analysis-caption {
+            font-size: 0.9rem;
+            color: var(--text-gray);
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        /* 隱藏捲軸 */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-color); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- 頂部標題區 (Editorial Header) -->
+    <header class="row mb-5 gsap-reveal">
+        <div class="col-12">
+            <h1>臺灣遊蕩犬<br>空間與壓力分佈報告</h1>
+            <div class="subtitle">NATIONAL STRAY DOG POPULATION ANALYSIS 2024</div>
+            <div class="author-tag mt-4">DATA CURATOR / <span>蔡均紘</span></div>
+        </div>
+    </header>
+
+    <!-- 前言 (Introduction) -->
+    <div class="row gsap-reveal">
+        <div class="col-lg-9">
+            <p class="intro-text">
+                本報告依據農業部「113年各縣市遊蕩犬估計數調查」之客觀數據，剖析臺灣流浪動物之地理分佈與城鄉壓力。透過去除雜訊的極簡視覺化，我們旨在揭示隱藏於人口基數背後的資源不對等。這不僅是一份統計圖表，更是對當前動物福利與城鄉治理政策的深度叩問。
+            </p>
+        </div>
+    </div>
+
+    <!-- 關鍵指標 (Key Metrics) -->
+    <div class="row mb-5 pb-5 border-bottom gsap-reveal">
+        <div class="col-md-4">
+            <div class="data-card">
+                <div class="data-value">141,584</div>
+                <div class="data-label">全國遊蕩犬總估計數 (隻)</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="data-card">
+                <div class="data-value highlight">19,990</div>
+                <div class="data-label">絕對數量最高 / 臺南市 (隻)</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="data-card">
+                <div class="data-value highlight">4.04</div>
+                <div class="data-label">人口壓力最高 / 臺東縣 (每百人)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 視覺化區塊 (Visualizations) -->
+    <div class="row mt-5">
+        <!-- 空間分佈地圖 -->
+        <div class="col-xl-6 mb-5 gsap-fade-up">
+            <h2 class="section-title">總量分佈：南重北輕的地理現實</h2>
+            <div id="map"></div>
+            <div class="analysis-caption">
+                <strong>FIG 1. 空間聚合分析：</strong>圓點大小對應縣市遊蕩犬絕對數量。臺南市、嘉義縣與高雄市形成明顯的中南部高密集帶，反映出廣大農業區塊在絕育與收容資源上的艱鉅挑戰。
+            </div>
+        </div>
+
+        <!-- 壓力指數橫條圖 -->
+        <div class="col-xl-6 mb-5 gsap-fade-up">
+            <h2 class="section-title">壓力指數：被忽視的偏鄉負荷</h2>
+            <div class="chart-container">
+                <canvas id="dogChart"></canvas>
+            </div>
+            <div class="analysis-caption">
+                <strong>FIG 2. 人口標準化分析：</strong>將遊蕩犬數量除以當地人口基數 (每百人)。東部縣市（臺東縣、花蓮縣）與嘉義縣躍升前三位，揭示了偏鄉地區極端的人犬衝突隱憂與動保資源的匱乏。
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+<script>
+    // 嚴謹的資料集 (資料來源: 113年全台各縣市遊蕩犬數量統計表 [1])
+    const data = [
+        { city: "臺東縣", count: 8551, rate: 4.04, lat: 22.7583, lng: 121.1444 },
+        { city: "嘉義縣", count: 16944, rate: 3.50, lat: 23.4518, lng: 120.2555 },
+        { city: "花蓮縣", count: 6983, rate: 2.20, lat: 23.9872, lng: 121.6016 },
+        { city: "南投縣", count: 9644, rate: 2.02, lat: 23.9037, lng: 120.6794 },
+        { city: "苗栗縣", count: 7403, rate: 1.38, lat: 24.5602, lng: 120.8214 },
+        { city: "屏東縣", count: 10024, rate: 1.26, lat: 22.6730, lng: 120.4870 },
+        { city: "臺南市", count: 19990, rate: 1.07, lat: 23.1417, lng: 120.2513 },
+        { city: "基隆市", count: 3112, rate: 0.86, lat: 25.1276, lng: 121.7392 },
+        { city: "彰化縣", count: 9313, rate: 0.75, lat: 24.0518, lng: 120.5393 },
+        { city: "雲林縣", count: 4934, rate: 0.75, lat: 23.7092, lng: 120.4313 },
+        { city: "澎湖縣", count: 520, rate: 0.48, lat: 23.5711, lng: 119.5804 },
+        { city: "新竹縣", count: 2396, rate: 0.41, lat: 24.8383, lng: 121.0177 },
+        { city: "高雄市", count: 10200, rate: 0.37, lat: 22.6273, lng: 120.3014 },
+        { city: "宜蘭縣", count: 1630, rate: 0.36, lat: 24.7021, lng: 121.7378 },
+        { city: "桃園市", count: 7893, rate: 0.34, lat: 24.9936, lng: 121.3010 },
+        { city: "嘉義市", count: 906, rate: 0.34, lat: 23.4801, lng: 120.4491 },
+        { city: "臺中市", count: 8542, rate: 0.30, lat: 24.1477, lng: 120.6736 },
+        { city: "新北市", count: 9982, rate: 0.25, lat: 25.0113, lng: 121.4617 },
+        { city: "連江縣", count: 26, rate: 0.19, lat: 26.1603, lng: 119.9517 },
+        { city: "金門縣", count: 167, rate: 0.12, lat: 24.4491, lng: 118.3184 },
+        { city: "新竹市", count: 516, rate: 0.11, lat: 24.8138, lng: 120.9675 },
+        { city: "臺北市", count: 1908, rate: 0.08, lat: 25.0330, lng: 121.5654 }
+    ];
+
+    // GSAP 策展級進場動畫 (平緩、優雅)
+    gsap.from(".gsap-reveal", {
+        y: 40, opacity: 0, duration: 1.5, stagger: 0.2, ease: "power2.out"
+    });
+    gsap.from(".gsap-fade-up", {
+        y: 60, opacity: 0, duration: 1.5, stagger: 0.3, ease: "power2.out", delay: 0.5
+    });
+
+    // 極簡地圖設定 (使用 CartoDB Positron 淺色無雜訊底圖)
+    const map = L.map('map', { scrollWheelZoom: false, zoomControl: false }).setView([23.6978, 120.9605], 7);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; CartoDB',
+        subdomains: 'abcd',
+        maxZoom: 20
+    }).addTo(map);
+
+    // 地圖資料點：僅將數量超過 10000 的縣市標為警示紅，其餘為深灰
+    data.forEach(item => {
+        let radius = Math.max(4, Math.sqrt(item.count) / 7); 
+        let isHigh = item.count >= 10000;
+        let color = isHigh ? '#C8102E' : '#555555';
+        let opacity = isHigh ? 0.8 : 0.4;
+        
+        let marker = L.circleMarker([item.lat, item.lng], {
+            radius: radius,
+            fillColor: color,
+            color: color,
+            weight: 1,
+            opacity: opacity,
+            fillOpacity: opacity
+        }).addTo(map);
+
+        marker.bindPopup(`
+            <div style="font-family:'Noto Sans TC'; text-align:left;">
+                <strong style="font-size:1.1em;">${item.city}</strong><br>
+                總數：${item.count.toLocaleString()} 隻<br>
+                密度：${item.rate} (每百人)
+            </div>
+        `);
+    });
+
+    // 國家級圖表設定：極細的橫條、留白、去除網格線
+    const ctx = document.getElementById('dogChart').getContext('2d');
+    Chart.defaults.font.family = "'Noto Sans TC', sans-serif";
+    Chart.defaults.color = '#717171';
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: data.map(d => d.city),
+            datasets: [{
+                data: data.map(d => d.rate),
+                // 前三名（壓力最高）使用警示紅，其餘使用冷靜灰
+                backgroundColor: data.map((d, index) => index < 3 ? '#C8102E' : '#CCCCCC'),
+                barThickness: 8, // 極細長條圖，營造俐落感
+                borderRadius: 0
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#111211',
+                    titleFont: { family: "'Noto Serif TC', serif", size: 14 },
+                    bodyFont: { size: 12 },
+                    padding: 12,
+                    cornerRadius: 0,
+                    displayColors: false,
+                    callbacks: {
+                        label: function(context) {
+                            let item = data[context.dataIndex];
+                            return `每百人 ${item.rate} 隻 (總計: ${item.count.toLocaleString()})`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: { 
+                    grid: { display: false },
+                    border: { display: false },
+                    ticks: { display: false } // 隱藏底部數值，保持極簡
+                },
+                y: { 
+                    grid: { display: false },
+                    border: { display: false },
+                    ticks: { 
+                        font: { size: 11, weight: '500' },
+                        color: '#111211'
+                    }
+                }
+            },
+            animation: {
+                duration: 2500,
+                easing: 'easeOutExpo'
+            }
+        }
+    });
+</script>
+</body>
+</html>
